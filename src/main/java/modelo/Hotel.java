@@ -178,8 +178,47 @@ public class Hotel {
              + " en la habitacion " + elegida.getNumero() + " (" + elegida.getTipo() + ")."
              + " Total: $" + nueva.getTotal();
     }
-    // RF3. Reportar dano - boton "Reportar dano"
+    // --- RF3. Reportar dano - boton "Reportar dano" ---
     public String reportarDano(String numero) {
-        return "reportarDano: sin implementar";
+        if (numero == null || numero.trim().isEmpty()) {
+            return "ERROR: el numero de habitacion es obligatorio.";
+        }
+
+        Habitacion hab = buscarHabitacion(numero);
+        if (hab == null) {
+            return "ERROR: la habitacion " + numero + " no existe.";
+        }
+        if (hab.getEstado().equalsIgnoreCase("MANTENIMIENTO")) {
+            return "ERROR: la habitacion " + hab.getNumero() + " ya esta en mantenimiento.";
+        }
+
+        boolean estabaOcupada = hab.getEstado().equalsIgnoreCase("OCUPADA");
+        hab.setEstado("MANTENIMIENTO");
+
+        if (!estabaOcupada) {
+            return "Habitacion " + hab.getNumero() + " paso a MANTENIMIENTO (estaba libre).";
+        }
+
+        Reserva r = buscarReservaVigentePorHabitacion(hab);
+        if (r == null) {
+            return "Habitacion " + hab.getNumero() + " paso a MANTENIMIENTO.";
+        }
+
+        Habitacion nuevaHab = buscarReemplazo(hab.getTipo(), r.getPersonas());
+
+        if (nuevaHab != null) {
+            r.setHabitacion(nuevaHab);
+            r.setEstado("REASIGNADA");
+            nuevaHab.setEstado("OCUPADA");
+            return "Habitacion " + hab.getNumero() + " paso a MANTENIMIENTO. "
+                 + r.getNombre() + " (Reserva " + r.getNumero() + ") fue REASIGNADA a la habitacion "
+                 + nuevaHab.getNumero() + " (" + nuevaHab.getTipo() + "). "
+                 + "El total sigue en $" + r.getTotal() + ".";
+        } else {
+            r.setEstado("CANCELADA");
+            return "Habitacion " + hab.getNumero() + " paso a MANTENIMIENTO. "
+                 + "No hay habitacion disponible para " + r.getNombre()
+                 + ": Reserva " + r.getNumero() + " CANCELADA. Devolver $" + r.getTotal() + ".";
+        }
     }
 }
